@@ -32,19 +32,25 @@ doc=restore.decrypt(raw,secret);assert json.loads(base64.b64decode(doc['files'][
 staged=job('stage',data=base64.b64encode(raw).decode(),passphrase=secret);assert staged['valid'],staged
 assert job('apply',stage=staged['id'],confirmed=True)['provisional'];assert api.call('status')['maintenanceRestorePending']
 assert job('keep',confirmed=True)['restored'];assert not api.call('status')['pendingDeadline']
-assert secret not (common.ADMIN/'web/state.json').read_text()
+assert secret not in (common.ADMIN/'web/state.json').read_text()
 assert common.run('systemctl','is-active','fibernet-maintenance').strip()=='active'
 report={'dashboardCandidateUpdate':True,'signedReleaseCheck':True,'encryptedBackupDownload':True,'stagedRestoreApplyKeep':True,'helperSurvivedDashboardRestart':True,'passphraseNotPersisted':True}
 pathlib.Path('/home/fiberqa/maintenance-report.json').write_text(json.dumps(report));print('DASHBOARD_MAINTENANCE_PASSED',flush=True)
 '''
+ compile(code,'maintenance-check.py','exec')
  p=remote('cat > /home/fiberqa/maintenance-check.py',input=code,timeout=30);p.check_returncode()
- p=remote("sudo sh -c 'nohup python3 /home/fiberqa/maintenance-check.py > /home/fiberqa/maintenance-check.log 2>&1 < /dev/null &'",timeout=15);p.check_returncode()
+ wrapper='#!/bin/sh\npython3 /home/fiberqa/maintenance-check.py > /home/fiberqa/maintenance-check.log 2>&1\nprintf "%s\\n" "$?" > /home/fiberqa/maintenance-check.exit\n'
+ p=remote('cat > /home/fiberqa/run-maintenance-check.sh',input=wrapper,timeout=30);p.check_returncode()
+ p=remote("sudo sh -c 'nohup sh /home/fiberqa/run-maintenance-check.sh > /dev/null 2>&1 < /dev/null &'",timeout=15);p.check_returncode()
  import time
  deadline=time.monotonic()+420
  while time.monotonic()<deadline:
   try:
    p=remote('test -f /home/fiberqa/maintenance-report.json',timeout=10)
    if p.returncode==0:break
+   finished=remote('test -f /home/fiberqa/maintenance-check.exit && cat /home/fiberqa/maintenance-check.exit',timeout=10)
+   if finished.returncode==0 and finished.stdout.strip()!='0':
+    failure=remote('cat /home/fiberqa/maintenance-check.log',timeout=20);print(failure.stdout);raise RuntimeError('Guest maintenance check failed')
   except subprocess.TimeoutExpired:pass
   time.sleep(5)
  else:
