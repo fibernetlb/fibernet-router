@@ -38,9 +38,9 @@ def management_netplan(interface,content,backup,netplan_dir=pathlib.Path('/etc/n
 
 def start_router_services(run_command=run):
     errors=[]
-    try:run_command('systemctl','enable','frr','natdeck-guard','natdeck-restore','natdeck','natdeck-tuning',timeout=120)
+    try:run_command('systemctl','enable','frr','natdeck-guard','natdeck-restore','natdeck','natdeck-tuning','fibernet-maintenance',timeout=120)
     except Exception as error:errors.append('enable startup services: '+str(error))
-    for service in ['frr','natdeck-guard','natdeck-restore','natdeck-tuning']:
+    for service in ['frr','natdeck-guard','natdeck-restore','natdeck-tuning','fibernet-maintenance']:
         try:run_command('systemctl','start',service,timeout=60)
         except Exception as error:errors.append(service+': '+str(error))
     # The repair dashboard must remain available after a restore/helper failure.

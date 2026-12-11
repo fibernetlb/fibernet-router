@@ -1,0 +1,50 @@
+name: Validate Updates and Backup dashboard
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.22.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install disposable validation tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y qemu-system-x86 qemu-utils xorriso python3-yaml python3-cryptography
+          test -c /dev/kvm
+          sudo chmod a+rw /dev/kvm
+      - name: Test maintenance jobs and build dashboard
+        run: |
+          python3 -m unittest discover -s tests -v
+          cd router
+          npm ci
+          npm run build
+          gofmt -w maintenance.go maintenance_test.go
+          go test ./...
+          go build -o ../candidate-router .
+      - name: Download the published clean installer
+        run: |
+          mkdir transport
+          gh release download v1.0.0 --dir transport --pattern '*.iso.part??' --pattern '*.iso.parts.json*'
+      - name: Install fresh VM and test real update backup restore API
+        run: python3 tools/test_iso_install.py
+      - name: Keep candidate and validation reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: updates-backup-candidate
+          path: |
+            candidate-router
+            iso-qa/logs/
+          retention-days: 7

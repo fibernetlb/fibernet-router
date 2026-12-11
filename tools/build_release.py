@@ -23,12 +23,12 @@ def main():
         stage=pathlib.Path(temp)
         put(stage/'DEBIAN/control','Package: fibernet-router\nVersion: '+version+'\nArchitecture: amd64\nMaintainer: FIBER net lb <fibernetlb@users.noreply.github.com>\nDepends: '+', '.join(DEPS)+'\nSection: net\nPriority: optional\nDescription: FIBER net lb kernel router dashboard and signed maintenance tools\n')
         put(stage/'usr/local/sbin/natdeck',binary.read_bytes(),0o755)
-        for script in ['common.py','setup.py','config.py','update.py']:
+        for script in ['common.py','setup.py','config.py','update.py','maintenance_service.py']:
             put(stage/'usr/local/lib/fibernet-router'/script,(ROOT/'tools'/script).read_bytes())
         for command,module in [('fibernet-setup','setup'),('fibernet-config','config'),('fibernet-update','update')]:
             put(stage/'usr/local/sbin'/command,'#!/bin/sh\nexec /usr/bin/python3 /usr/local/lib/fibernet-router/'+module+'.py "$@"\n',0o755)
         put(stage/'usr/local/libexec/natdeck-tuning.py',(ROOT/'packaging/natdeck-tuning.py').read_bytes(),0o700)
-        for unit in ['natdeck.service','natdeck-tuning.service']:
+        for unit in ['natdeck.service','natdeck-tuning.service','fibernet-maintenance.service']:
             put(stage/'etc/systemd/system'/unit,(ROOT/'packaging'/unit).read_bytes())
         for unit in ['natdeck-guard.service','natdeck-restore.service']:
             text=(ROOT/'router/deploy'/unit).read_text()

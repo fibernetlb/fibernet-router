@@ -1,0 +1,21 @@
+[Unit]
+Description=FIBER net lb dashboard maintenance jobs
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 -B /usr/local/lib/fibernet-router/maintenance_service.py
+User=root
+Group=root
+RuntimeDirectory=fibernet-maintenance
+RuntimeDirectoryMode=0700
+UMask=0077
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=900
+MemoryMax=512M
+TasksMax=32
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=multi-user.target

@@ -34,6 +34,7 @@ export const navigationItems:NavigationItem[]=[
  ...settingsSections.filter(s=>['firewall','guards','source-nat','destination-nat','nat'].includes(s.key)).map(s=>({...s,page:'System Settings',tab:s.label})),
  {key:'qos',label:'QoS',icon:'⇅',page:'QoS'},
  {key:'tuning',label:'Tuning settings',icon:'⚙',page:'Tuning settings'},
+ {key:'maintenance',label:'Updates & Backup',icon:'',page:'Updates & Backup'},
  {key:'appearance',label:'Appearance',icon:'◐',page:'Appearance'},
  {key:'tools',label:'Tools',icon:'⚒',page:'Tools'},
 ];

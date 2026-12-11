@@ -1577,7 +1577,7 @@ func (s *Server) handler(w http.ResponseWriter, r *http.Request) {
 	s.serveDashboardAsset(w, r, path)
 }
 func (s *Server) api(w http.ResponseWriter, r *http.Request) {
-	if s.firewallDNSAPI(w, r) || s.graphsAPI(w, r) || s.smartProfilesAPI(w, r) || s.smartTrafficAPI(w, r) || s.conntrackHealthAPI(w, r) || s.bgpTableAPI(w, r) || s.smartQoSAPI(w, r) || s.qosTrafficRulesAPI(w, r) || s.qosAPI(w, r) || s.sourceTrafficAPI(w, r) || s.destinationTrafficAPI(w, r) || s.destinationNATAPI(w, r) || s.sourceNATOrderAPI(w, r) || s.asnSchedulerAPI(w, r) || s.asnAPI(w, r) || s.routingRuleStatusAPI(w, r) || s.sourceNATAPI(w, r) || s.tuningAPI(w, r) || s.quicListAPI(w, r) || s.trafficHistoryAPI(w, r) || s.resourceHistoryAPI(w, r) || s.netwatchAPI(w, r) || s.bgpRoutesAPI(w, r) || s.toolsAPI(w, r) {
+	if s.maintenanceAPI(w, r) || s.firewallDNSAPI(w, r) || s.graphsAPI(w, r) || s.smartProfilesAPI(w, r) || s.smartTrafficAPI(w, r) || s.conntrackHealthAPI(w, r) || s.bgpTableAPI(w, r) || s.smartQoSAPI(w, r) || s.qosTrafficRulesAPI(w, r) || s.qosAPI(w, r) || s.sourceTrafficAPI(w, r) || s.destinationTrafficAPI(w, r) || s.destinationNATAPI(w, r) || s.sourceNATOrderAPI(w, r) || s.asnSchedulerAPI(w, r) || s.asnAPI(w, r) || s.routingRuleStatusAPI(w, r) || s.sourceNATAPI(w, r) || s.tuningAPI(w, r) || s.quicListAPI(w, r) || s.trafficHistoryAPI(w, r) || s.resourceHistoryAPI(w, r) || s.netwatchAPI(w, r) || s.bgpRoutesAPI(w, r) || s.toolsAPI(w, r) {
 		return
 	}
 	e := s.Engine
@@ -1610,7 +1610,7 @@ func (s *Server) api(w http.ResponseWriter, r *http.Request) {
 		}
 		revision := configurationDiskRevision(e.Dir)
 		e.mu.Unlock()
-		replyDashboardConfig(w, r, map[string]any{"metrics": m, "network": snap, "pendingDeadline": deadline, "demo": s.Demo, "configRevision": revision})
+		replyDashboardConfig(w, r, map[string]any{"metrics": m, "network": snap, "pendingDeadline": deadline, "demo": s.Demo, "configRevision": revision, "maintenanceRestorePending": maintenanceRestorePending()})
 	case r.URL.Path == "/api/config" && r.Method == "GET":
 		e.mu.Lock()
 		c := e.Current

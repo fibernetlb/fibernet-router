@@ -82,6 +82,9 @@ print('ISO_FIRST_BOOT_PASSED',flush=True)
     p=remote('cat /home/fiberqa/setup.log',timeout=15);print(p.stdout);raise RuntimeError('First-boot checks failed')
    p=remote('cat /home/fiberqa/setup.log',timeout=15);(logs/'first-setup.log').write_text(p.stdout)
    report=json.loads(remote('sudo cat /var/lib/fibernet-router/iso-qa-report.json',timeout=15).stdout)
+   if (ROOT/'candidate-router').exists():
+    from test_dashboard_maintenance import test_dashboard
+    report['maintenanceDashboard']=test_dashboard(qa,remote,logs)
    remote('sudo poweroff',timeout=15);wait_exit(process,60)
    process=start(base+['-serial','stdio'],serial);wait_ssh()
    code='import sys;sys.path.insert(0,"/usr/local/lib/fibernet-router");import common;assert common.API().call("config");assert common.run("systemctl","is-active","natdeck","frr").split()==["active"]*2;common.run("modprobe","vrf");print("REBOOT_PASSED")'
