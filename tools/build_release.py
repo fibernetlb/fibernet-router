@@ -13,7 +13,7 @@ def put(path,data,mode=0o644):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--binary',required=True)
-    p.add_argument('--output',required=True);p.add_argument('--version',default='1.0.0');p.add_argument('--key',required=True)
+    p.add_argument('--output',required=True);p.add_argument('--version',default='1.0.1');p.add_argument('--key',required=True)
     args=p.parse_args();out=pathlib.Path(args.output).resolve();out.mkdir(parents=True,exist_ok=True)
     binary=pathlib.Path(args.binary).resolve();version=args.version.lstrip('v')
     import re
@@ -66,7 +66,7 @@ printf '\nFIBER net lb installed. Run sudo fibernet-setup from the new machine c
         deb=out/('fibernet-router_'+version+'_amd64.deb')
         run('dpkg-deb','--root-owner-group','--build',stage,deb)
     manifest={'product':'fibernet-router','format':1,'version':version,'ubuntu':'24.04',
-        'configSchema':1,'minimumUpdater':1,'assets':{'linux-amd64':{
+        'configSchema':1,'minimumUpdater':2,'assets':{'linux-amd64':{
             'filename':name,'size':(out/name).stat().st_size,'sha256':sha(out/name)}},
         'package':{'filename':deb.name,'size':deb.stat().st_size,'sha256':sha(deb)}}
     put(out/'manifest.json',json.dumps(manifest,sort_keys=True,separators=(',',':'))+'\n')

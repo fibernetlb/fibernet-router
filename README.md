@@ -33,6 +33,12 @@ sudo fibernet-config restore-keep
 
 Staging does not activate settings. The new machine's management address and host default route are retained. Physical interface mappings require review; VLAN system names are retained. Restored Netwatch monitors are disabled until reviewed. Network activation uses the dashboard's existing Apply/Keep rollback window. Auxiliary settings are restored only on Keep.
 
+## Updates & Backup dashboard
+
+The Updates & Backup sidebar page provides signed release checks, confirmed application installation/rollback, encrypted backup download, and staged configuration restore with interface mapping and Apply/Keep. Jobs run in a root-only local helper so they survive a dashboard restart. Passphrases are not saved in job history. Temporary encrypted downloads expire after one hour.
+
+Version 1.0.1 requires maintenance format 2 and the local helper. Existing version 1.0.0 routers must first install the signed dashboard maintenance bundle using its release instructions. The older updater rejects this application release until that support is installed. This one-time migration adds the helper and update module; future compatible binary updates remain manual. Do not install the complete fresh-router Debian package over a running router.
+
 ## Manual signed application updates
 
 ```sh

@@ -4,6 +4,7 @@ import sys, tempfile, urllib.error, urllib.parse, urllib.request
 from common import ADMIN, BINARY, atomic, digest, guarded_binary_replace, json_write, run
 
 VERSION='1.0.0'
+UPDATER_FORMAT=2
 CONFIG=pathlib.Path('/etc/fibernet-router/update.json')
 PUBLIC_KEY=pathlib.Path('/usr/share/fibernet-router/release-public.pem')
 MAX_BINARY=128*1024*1024
@@ -43,7 +44,7 @@ def validate_manifest(doc,tag):
     if version(doc.get('version',''))!=version(tag):raise ValueError('Release tag and signed version differ')
     if doc.get('ubuntu')!='24.04' or doc.get('configSchema')!=1:
         raise ValueError('This release requires a different operating system or configuration migration')
-    if doc.get('minimumUpdater',1)>1:raise ValueError('Install a newer maintenance package first')
+    if doc.get('minimumUpdater',1)>UPDATER_FORMAT:raise ValueError('Install the newer maintenance support required by this release before updating the application')
     asset=doc.get('assets',{}).get('linux-amd64',{})
     if not re.fullmatch(r'[a-zA-Z0-9._-]+',asset.get('filename','')):
         raise ValueError('Invalid binary asset name')
@@ -143,7 +144,7 @@ def main():
     parser.add_argument('--tag');parser.add_argument('--yes',action='store_true')
     args=parser.parse_args()
     try:
-        if args.action=='status':result={'current':current(),'source':json.loads(CONFIG.read_text()),'automaticInstallation':False}
+        if args.action=='status':result={'current':current(),'source':json.loads(CONFIG.read_text()),'automaticInstallation':False,'updaterFormat':UPDATER_FORMAT}
         elif args.action=='check':
             item=release(args.tag);result={'current':current(),'available':item['tag'],'signatureVerified':True,'updateAvailable':version(item['tag'])>version(current()['version'])}
         elif args.action=='install':result=install(args.tag,args.yes)

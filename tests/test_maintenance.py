@@ -7,6 +7,11 @@ spec_setup=importlib.util.spec_from_file_location('setup_tools',ROOT/'tools/setu
 spec=importlib.util.spec_from_file_location('config_tools',ROOT/'tools/config.py');config=importlib.util.module_from_spec(spec);spec.loader.exec_module(config)
 
 class MaintenanceTests(unittest.TestCase):
+    def test_format_two_release_requires_new_maintenance_support(self):
+        document={'product':'fibernet-router','format':1,'version':'1.0.1','ubuntu':'24.04','configSchema':1,'minimumUpdater':2,'assets':{'linux-amd64':{'filename':'router','sha256':'a'*64,'size':10}}}
+        self.assertEqual(update.validate_manifest(document,'v1.0.1')['filename'],'router')
+        document['minimumUpdater']=3
+        with self.assertRaisesRegex(ValueError,'maintenance support'):update.validate_manifest(document,'v1.0.1')
     def test_restore_accepts_an_empty_plan_returned_as_json_null(self):
         with tempfile.TemporaryDirectory()as td:
             root=pathlib.Path(td);(root/'config.json').write_text('{}');calls=[]
