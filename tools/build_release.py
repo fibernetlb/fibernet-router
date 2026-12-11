@@ -42,6 +42,7 @@ def main():
             '[Unit]\nWants=natdeck-guard.service\nAfter=natdeck-guard.service\n')
         put(stage/'etc/fibernet-router/update.json',(ROOT/'packaging/update.json').read_bytes())
         put(stage/'usr/share/fibernet-router/release-public.pem',(ROOT/'keys/release-public.pem').read_bytes())
+        put(stage/'usr/share/doc/fibernet-router/THIRD-PARTY-NOTICES.txt',(ROOT/'THIRD-PARTY-NOTICES.txt').read_bytes())
         put(stage/'usr/share/fibernet-router/release.json',json.dumps({'version':version,'sha256':sha(binary)}))
         put(stage/'etc/motd.d/90-fibernet-router','FIBER net lb router\nFirst boot: sudo fibernet-setup\nUpdates: sudo fibernet-update check\nEncrypted backup: sudo fibernet-config backup --output router.fnbak\n')
         put(stage/'DEBIAN/postinst','''#!/bin/sh

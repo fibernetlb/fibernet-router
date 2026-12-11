@@ -56,7 +56,7 @@ def main():
             if name not in replacements and name not in excluded:lines.append(line)
         lines+=['%s  %s'%(digest(f,'md5'),name)for name,f in sorted(replacements.items())]
         patched=tmp/'md5sum.txt';patched.write_text('\n'.join(lines)+'\n')
-        command=[args.xorriso,'-indev',base,'-outdev',out,'-boot_image','any','replay',
+        command=[args.xorriso,'-indev',base,'-outdev',out,'-stdio_sync','end','-boot_image','any','replay',
             '-map',payload,'/fibernet','-map',ROOT/'installer/grub.cfg','/boot/grub/grub.cfg',
             '-map',ROOT/'installer/user-data','/nocloud/user-data','-map',seed,'/nocloud/meta-data',
             '-map',patched,'/md5sum.txt','-commit','-end']

@@ -165,7 +165,7 @@ def guarded_binary_replace(candidate,backup,lock_directory='/run/fibernet-router
         for i,path in enumerate(protected):shutil.copy2(path,backup/(str(i)+'-'+pathlib.Path(path).name))
         guard=RestartGuard(api);saved=quic_snapshot();started=time.monotonic();stopped=False;replaced=False
         try:
-            guard.checkpoint();run('systemctl','stop','natdeck');stopped=True
+            guard.checkpoint();stopped=True;run('systemctl','stop','natdeck')
             if (STATE/'pending.json').exists() or settings_hashes()!=protected:raise RuntimeError('Settings changed while preparing the update')
             atomic(BINARY,pathlib.Path(candidate).read_bytes(),0o755);replaced=True
             run('systemctl','start','natdeck');stopped=False;api.wait();quic_preserve(saved,started);guard.verify()

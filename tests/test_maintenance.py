@@ -81,5 +81,15 @@ class MaintenanceTests(unittest.TestCase):
                 with self.assertRaises(RuntimeError):common.guarded_binary_replace(candidate,root/'backup',root/'locks')
             self.assertEqual(binary.read_bytes(),b'old');self.assertEqual(cfg.read_text(),'{}')
             self.assertFalse(any(c[0]in ('conntrack','reboot')for c in commands))
+            commands.clear();stop_failed=[False]
+            def failed_stop(*args,**kwargs):
+                if args==('systemctl','stop','natdeck')and not stop_failed[0]:
+                    stop_failed[0]=True;raise RuntimeError('stop timeout')
+                return fake_run(*args,**kwargs)
+            with patch.multiple(common,BINARY=binary,STATE=state,API=FakeAPI,RestartGuard=FakeGuard,
+                run=failed_stop,settings_hashes=lambda:{str(cfg):common.digest(cfg)},native_state=lambda:{},quic_snapshot=lambda:{},quic_preserve=lambda *_:None):
+                with self.assertRaises(RuntimeError):common.guarded_binary_replace(candidate,root/'stop-backup',root/'locks')
+            self.assertEqual(binary.read_bytes(),b'old')
+            self.assertIn(('systemctl','start','natdeck'),commands)
 
 if __name__=='__main__':unittest.main()

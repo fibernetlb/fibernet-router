@@ -64,7 +64,7 @@ def setup():
     if not 1<=len(dns)<=4:raise ValueError('Use one to four DNS servers')
     for value in dns:ipaddress.IPv4Address(value)
     password=getpass.getpass('New dashboard password (at least 12 characters): ')
-    if len(password)<12 or len(password)>128 or any(c in password for c in '\r\n\x00'):
+    if len(password)<12 or len(password)>128 or any(ord(c)<32 for c in password):
         raise ValueError('Choose a dashboard password with 12–128 characters')
     if password!=getpass.getpass('Repeat dashboard password: '):raise ValueError('Passwords do not match')
     print('Management: %s on %s; dashboard https://%s:9443'%(network,interface,network.ip))
@@ -90,7 +90,7 @@ def setup():
         run('netplan','generate');raise
     atomic('/etc/cloud/cloud.cfg.d/99-fibernet-network.cfg',b'network: {config: disabled}\n')
     json_write(STATE/'config.json',initial_config(interface,str(network),gateway))
-    atomic(etc/'environment',('NATDECK_PASSWORD='+json.dumps(password)+'\n').encode())
+    atomic(etc/'environment',('NATDECK_PASSWORD='+json.dumps(password,ensure_ascii=False)+'\n').encode())
     tls=etc/'tls';tls.mkdir(mode=0o700,exist_ok=True)
     host=socket.gethostname()
     if not re.fullmatch(r'[A-Za-z0-9_.-]{1,64}',host):host='fibernet-router'
