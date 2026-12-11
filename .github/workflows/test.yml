@@ -18,7 +18,7 @@ jobs:
           node-version: '22'
           cache: npm
           cache-dependency-path: router/package-lock.json
-      - run: sudo apt-get update && sudo apt-get install -y python3-cryptography
+      - run: sudo apt-get update && sudo apt-get install -y python3-cryptography python3-yaml
       - run: python3 -m unittest discover -s tests -v
       - run: npm ci && npm run build
         working-directory: router

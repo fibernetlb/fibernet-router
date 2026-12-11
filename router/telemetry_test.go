@@ -15,9 +15,9 @@ func TestTrafficWeightedBucketsAndRestart(t *testing.T){
  if info,err:=os.Stat(path);err!=nil||info.Mode().Perm()!=0600 {t.Fatal("history file permissions",err)}
 }
 func TestTrafficResetsGapsAndAutomaticDiscovery(t *testing.T){
- h:=newTrafficHistory(filepath.Join(t.TempDir(),"history.json"),true);at:=time.Now()
+ h:=newTrafficHistory(filepath.Join(t.TempDir(),"history.json"),true);at:=time.Unix(1767225899,0) // Deliberately cross a bucket boundary.
  h.record(trafficSample(at,100,100,1));h.record(trafficSample(at.Add(2*time.Second),200,300,1))
- before:=h.Data.Interfaces["eth0.10"].Periods["daily"][0].Seconds
+ before:=0.0;for _,b:=range h.Data.Interfaces["eth0.10"].Periods["daily"]{before+=b.Seconds}
  h.record(trafficSample(at.Add(4*time.Second),1,1,1))
  h.record(trafficSample(at.Add(6*time.Second),10000,10000,2))
  h.record(trafficSample(at.Add(time.Hour),100000,100000,2))
