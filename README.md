@@ -71,4 +71,16 @@ Build the frontend using the locked npm dependency file, then compile the Go exe
 
 The initial release public key is in `keys/release-public.pem`. Store the matching private key in an offline signing location or restricted release secret. Never commit credentials, configuration backups or signing private keys. A workflow can test/build candidate binaries; publishing a trusted update additionally requires the signed manifest and release assets.
 
+On an Ubuntu 24.04 amd64 build machine with xorriso, dpkg-deb, OpenSSL, Go and Node available:
+
+```sh
+sudo python3 tools/fetch_runtime.py --output outputs/runtime
+# Build router/static/app.js with npm ci && npm run build inside router/.
+# Compile the router Go executable to outputs/natdeck.
+python3 tools/build_release.py --binary outputs/natdeck --output outputs/release --version 1.0.0 --key /private/path/release-signing-key.pem
+python3 tools/build_iso.py --base /path/ubuntu-24.04.5-live-server-amd64.iso --release outputs/release --runtime-debs outputs/runtime/debs --output outputs/fibernet-router-1.0.0-amd64.iso
+```
+
+Dependency fetching uses private APT indexes, an empty private package-status file and download-only mode. It does not install packages or change the build host's normal APT indexes. The explicit dependency set includes FRR's separate reload tools.
+
 Tests: `python3 -m unittest discover -s tests -v`; application tests run from `router/` with `go test ./...`. Kernel packet tests require isolated network namespaces and root privileges. Build reports record the actual tests completed for a release.

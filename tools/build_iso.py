@@ -11,7 +11,9 @@ def digest(p,kind='sha256'):
         for chunk in iter(lambda:f.read(1024*1024),b''):h.update(chunk)
     return h.hexdigest()
 
-def run(*args):return subprocess.check_output(list(map(str,args)),text=True,stderr=subprocess.STDOUT)
+def run(*args):
+    try:return subprocess.check_output(list(map(str,args)),text=True,stderr=subprocess.STDOUT)
+    except subprocess.CalledProcessError as error:raise RuntimeError(error.output[-6000:])from error
 
 def package_index(directory):
     entries=[]
@@ -43,7 +45,7 @@ def main():
         (payload/'SHA256SUMS').write_text(sums)
         seed=tmp/'meta-data';seed.write_text('instance-id: fibernet-router-installer\n')
         original=tmp/'md5sum-original.txt'
-        print(run(args.xorriso,'-osirrox','on','-indev',base,'-extract','/md5sum.txt',original),flush=True)
+        print(run(args.xorriso,'-osirrox','on','-indev','stdio:'+str(base),'-extract','/md5sum.txt',original),flush=True)
         replacements={'./boot/grub/grub.cfg':ROOT/'installer/grub.cfg',
                       './nocloud/user-data':ROOT/'installer/user-data','./nocloud/meta-data':seed}
         replacements.update({'./fibernet/'+str(f.relative_to(payload)):f for f in payload.rglob('*')if f.is_file()})
@@ -56,7 +58,7 @@ def main():
             if name not in replacements and name not in excluded:lines.append(line)
         lines+=['%s  %s'%(digest(f,'md5'),name)for name,f in sorted(replacements.items())]
         patched=tmp/'md5sum.txt';patched.write_text('\n'.join(lines)+'\n')
-        command=[args.xorriso,'-indev',base,'-outdev',out,'-stdio_sync','end','-boot_image','any','replay',
+        command=[args.xorriso,'-indev','stdio:'+str(base),'-outdev','stdio:'+str(out),'-stdio_sync','end','-boot_image','any','replay',
             '-map',payload,'/fibernet','-map',ROOT/'installer/grub.cfg','/boot/grub/grub.cfg',
             '-map',ROOT/'installer/user-data','/nocloud/user-data','-map',seed,'/nocloud/meta-data',
             '-map',patched,'/md5sum.txt','-commit','-end']
