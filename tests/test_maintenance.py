@@ -7,6 +7,17 @@ spec_setup=importlib.util.spec_from_file_location('setup_tools',ROOT/'tools/setu
 spec=importlib.util.spec_from_file_location('config_tools',ROOT/'tools/config.py');config=importlib.util.module_from_spec(spec);spec.loader.exec_module(config)
 
 class MaintenanceTests(unittest.TestCase):
+    def test_restore_accepts_an_empty_plan_returned_as_json_null(self):
+        with tempfile.TemporaryDirectory()as td:
+            root=pathlib.Path(td);(root/'config.json').write_text('{}');calls=[]
+            class FakeAPI:
+                revision='test-revision'
+                def call(self,name,*args):calls.append(name);return {'steps':None}if name=='plan'else {}
+            with patch.multiple(config,STATE=root/'state',ADMIN=root/'admin',API=FakeAPI,staged=lambda _:root):
+                result=config.apply_stage('test-stage')
+            self.assertEqual(result['steps'],0);self.assertTrue(result['provisional'])
+            self.assertEqual(calls,['config','plan','apply'])
+
     def test_dashboard_starts_even_if_routing_restore_or_tuning_fails(self):
         commands=[]
         def runner(*args,**kwargs):
@@ -107,5 +118,27 @@ class MaintenanceTests(unittest.TestCase):
                 with self.assertRaises(RuntimeError):common.guarded_binary_replace(candidate,root/'stop-backup',root/'locks')
             self.assertEqual(binary.read_bytes(),b'old')
             self.assertIn(('systemctl','start','natdeck'),commands)
+            original_atomic=common.atomic
+            for failure in ['checkpoint','commit','rollback-stop']:
+                commands.clear();stops=[0]
+                class ErrorGuard(FakeGuard):
+                    def __init__(self,api):self.checkpoints=0
+                    def checkpoint(self):
+                        self.checkpoints+=1
+                        if failure=='checkpoint'and self.checkpoints==2:raise RuntimeError('checkpoint failed')
+                def error_run(*args,**kwargs):
+                    result=fake_run(*args,**kwargs)
+                    if args==('systemctl','stop','natdeck'):
+                        stops[0]+=1
+                        if failure=='rollback-stop'and stops[0]==2:raise RuntimeError('rollback stop timed out')
+                    return result
+                def error_atomic(path,data,mode=0o600):
+                    original_atomic(path,data,mode)
+                    if failure=='commit'and pathlib.Path(path)==binary and data==b'new':raise RuntimeError('post-rename sync failed')
+                with patch.multiple(common,BINARY=binary,STATE=state,API=FakeAPI,RestartGuard=ErrorGuard,
+                    run=error_run,atomic=error_atomic,settings_hashes=lambda:{str(cfg):common.digest(cfg)},native_state=lambda:{},quic_snapshot=lambda:{},quic_preserve=lambda *_:None):
+                    with self.assertRaises(RuntimeError):common.guarded_binary_replace(candidate,root/('failure-'+failure),root/'locks')
+                self.assertEqual(binary.read_bytes(),b'old',failure)
+                self.assertIn(('systemctl','start','natdeck'),commands,failure)
 
 if __name__=='__main__':unittest.main()

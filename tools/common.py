@@ -167,16 +167,22 @@ def guarded_binary_replace(candidate,backup,lock_directory='/run/fibernet-router
         try:
             guard.checkpoint();stopped=True;run('systemctl','stop','natdeck')
             if (STATE/'pending.json').exists() or settings_hashes()!=protected:raise RuntimeError('Settings changed while preparing the update')
-            atomic(BINARY,pathlib.Path(candidate).read_bytes(),0o755);replaced=True
+            replaced=True;atomic(BINARY,pathlib.Path(candidate).read_bytes(),0o755)
             run('systemctl','start','natdeck');stopped=False;api.wait();quic_preserve(saved,started);guard.verify()
             if settings_hashes()!=protected or native_state()!=native:raise RuntimeError('Router settings or NAT/QoS changed during update')
             if run('ip','-j','-4','rule','show')!=rules or run('systemctl','show','frr','systemd-networkd','-p','Id','-p','MainPID')!=services:
                 raise RuntimeError('Routing or network-service identity changed during update')
         except Exception:
-            guard.checkpoint()
-            if replaced:
-                run('systemctl','stop','natdeck');atomic(BINARY,(backup/'natdeck.previous').read_bytes(),0o755)
-            if stopped or replaced:run('systemctl','start','natdeck');api.wait();quic_preserve(saved,started)
+            # Resume bookkeeping or a stop timeout must not prevent restoring
+            # the previous executable and attempting its restart.
+            try:guard.checkpoint()
+            finally:
+                try:
+                    if replaced:
+                        try:run('systemctl','stop','natdeck')
+                        finally:atomic(BINARY,(backup/'natdeck.previous').read_bytes(),0o755)
+                finally:
+                    if stopped or replaced:run('systemctl','start','natdeck');api.wait();quic_preserve(saved,started)
             raise
         finally:guard.close()
         return {'verified':True,'backup':str(backup),'connectionsReset':0}

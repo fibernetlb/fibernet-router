@@ -5,6 +5,8 @@ autoinstall:
   refresh-installer:
     update: false
   locale: en_US.UTF-8
+  kernel:
+    package: linux-image-generic
   ssh:
     install-server: true
     allow-pw: true

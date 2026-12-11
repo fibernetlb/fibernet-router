@@ -9,7 +9,7 @@ StartLimitIntervalSec=0
 Type=simple
 EnvironmentFile=/etc/natdeck/environment
 Environment=PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
-ExecStart=/usr/local/sbin/natdeck -listen 127.0.0.1:9080 -state-dir /var/lib/natdeck -https-listen :9443 -tls-cert /etc/natdeck/tls/server.crt -tls-key /etc/natdeck/tls/server.key
+ExecStart=/usr/local/sbin/natdeck -listen 127.0.0.1:9080 -state-dir /var/lib/natdeck -https-listen :9443 -public-hosts 127.0.0.1,localhost -tls-cert /etc/natdeck/tls/server.crt -tls-key /etc/natdeck/tls/server.key
 Restart=always
 RestartSec=3
 UMask=0077

@@ -99,7 +99,7 @@ def apply_stage(ident):
     plan=api.call('plan',config,revision)
     api.call('apply',config,revision)
     json_write(ADMIN/'restore-pending.json',{'stage':ident})
-    return {'stage':ident,'provisional':True,'steps':len(plan.get('steps',[])),
+    return {'stage':ident,'provisional':True,'steps':len(plan.get('steps')or []),
         'next':'Test Internet and dashboard access, then run sudo fibernet-config restore-keep within the dashboard rollback window. Otherwise the network changes roll back.'}
 
 def keep_stage():
