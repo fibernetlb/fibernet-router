@@ -2,7 +2,7 @@
 import argparse, hashlib, json, os, pathlib, shutil, subprocess, tempfile
 
 ROOT=pathlib.Path(__file__).resolve().parents[1]
-DEPS=['frr','nftables','iproute2','conntrack','tcpdump','ethtool','openssl','python3',
+DEPS=['frr','frr-pythontools','nftables','iproute2','conntrack','tcpdump','ethtool','openssl','python3',
       'python3-cryptography','python3-yaml','iputils-ping','ca-certificates','curl','openssh-server','libcap2-bin']
 
 def run(*args):subprocess.run(list(map(str,args)),check=True)

@@ -7,6 +7,15 @@ spec_setup=importlib.util.spec_from_file_location('setup_tools',ROOT/'tools/setu
 spec=importlib.util.spec_from_file_location('config_tools',ROOT/'tools/config.py');config=importlib.util.module_from_spec(spec);spec.loader.exec_module(config)
 
 class MaintenanceTests(unittest.TestCase):
+    def test_dashboard_starts_even_if_routing_restore_or_tuning_fails(self):
+        commands=[]
+        def runner(*args,**kwargs):
+            commands.append(args)
+            if args[-1]in ['natdeck-restore','natdeck-tuning']:raise RuntimeError('test service failure')
+        errors=setup.start_router_services(runner)
+        self.assertEqual(len(errors),2)
+        self.assertEqual(commands[-1],('systemctl','start','natdeck'))
+
     def test_management_netplan_replaces_old_nic_address_without_removing_other_cards(self):
         import yaml
         with tempfile.TemporaryDirectory()as td:

@@ -36,6 +36,15 @@ def management_netplan(interface,content,backup,netplan_dir=pathlib.Path('/etc/n
     atomic(directory/'99-fibernet-management.yaml',json.dumps(content,indent=2).encode())
     return [str(p)for p,_ in changes]
 
+def start_router_services(run_command=run):
+    errors=[]
+    for service in ['frr','natdeck-guard','natdeck-restore','natdeck-tuning']:
+        try:run_command('systemctl','start',service,timeout=60)
+        except Exception as error:errors.append(service+': '+str(error))
+    # The repair dashboard must remain available after a restore/helper failure.
+    run_command('systemctl','start','natdeck',timeout=60)
+    return errors
+
 def setup():
     if os.geteuid()!=0:raise ValueError('Run sudo fibernet-setup from the new machine console')
     if (STATE/'config.json').exists():raise ValueError('This router is already configured; use its dashboard for network changes')
@@ -100,12 +109,12 @@ def setup():
     (tls/'server.key').chmod(0o600);(tls/'server.crt').chmod(0o644)
     run('netplan','apply',timeout=60)
     run('systemctl','enable','frr','natdeck-guard','natdeck-restore','natdeck','natdeck-tuning')
-    run('systemctl','start','frr');run('systemctl','start','natdeck-guard');run('systemctl','start','natdeck-restore',timeout=60)
-    run('systemctl','start','natdeck-tuning');run('systemctl','start','natdeck')
+    service_errors=start_router_services()
     candidate.unlink(missing_ok=True)
     print('Dashboard: https://%s:9443'%network.ip)
     print('For a configuration backup, use: sudo fibernet-config restore-stage --file backup.fnbak')
     print('For signed application updates, use: sudo fibernet-update check')
+    if service_errors:raise ValueError('Dashboard started; inspect and repair these services: '+'; '.join(service_errors))
 
 if __name__=='__main__':
     try:setup()
