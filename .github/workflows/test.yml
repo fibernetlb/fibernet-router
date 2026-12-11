@@ -24,3 +24,8 @@ jobs:
         working-directory: router
       - run: go test ./... && go build -o ../candidate-router .
         working-directory: router
+      - uses: actions/upload-artifact@v4
+        with:
+          name: router-application-candidate
+          path: candidate-router
+          retention-days: 7
