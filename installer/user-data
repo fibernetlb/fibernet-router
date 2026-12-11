@@ -1,0 +1,14 @@
+#cloud-config
+autoinstall:
+  version: 1
+  interactive-sections: ['*']
+  refresh-installer:
+    update: false
+  locale: en_US.UTF-8
+  ssh:
+    install-server: true
+    allow-pw: true
+  late-commands:
+    - [mkdir, -p, /target/opt/fibernet-media]
+    - [cp, -a, /cdrom/fibernet/., /target/opt/fibernet-media/]
+    - [curtin, in-target, '--target=/target', '--', /bin/bash, /opt/fibernet-media/install.sh]

@@ -1,0 +1,12 @@
+const assert=require('node:assert/strict');
+const {settingColumns}=require('../build/settingColumns.cjs');
+const {tableRowOrder}=require('../build/dataTable.cjs');
+const record={name:'Clients',sources:['100.100.0.0/16'],destinations:['203.0.113.0/24'],disabled:false};
+const first=settingColumns('policyRule',record);assert.equal(settingColumns('policyRule',record),first);
+record.name='Updated';const renamed=settingColumns('policyRule',record);assert.notEqual(renamed,first);assert.equal(renamed.find(c=>c.key==='name').searchText,'Updated');
+const changed={...record,destinations:['198.51.100.0/24']};assert.equal(settingColumns('policyRule',changed).find(c=>c.key==='destinations').searchText,'198.51.100.0/24');assert.notEqual(settingColumns('firewall',record),renamed);
+const rows=[{id:1,value:'10 Mbps'},{id:2,value:'2 Gbps'},{id:3,value:'—'},{id:4,value:'1 Mbps'},{id:5,value:'10 Mbps'}];
+let calls=0;const sort=down=>tableRowOrder(rows,r=>'row '+r.id,'',r=>{calls++;return r.value},'Rate',down);
+assert.deepEqual(sort(false).map(r=>r.id),[4,1,5,2,3]);assert.equal(calls,rows.length);calls=0;assert.deepEqual(sort(true).map(r=>r.id),[2,1,5,4,3]);assert.equal(calls,rows.length);
+calls=0;assert.deepEqual(tableRowOrder(rows,r=>'row '+r.id,'row 4',r=>{calls++;return r.value},'Rate',false).map(r=>r.id),[4]);assert.equal(calls,1);
+console.log('PASS: cached settings, edited records, independent schemas, numeric units, stable ties, missing values, ascending/descending, search-before-sort, one key extraction per matching row.');

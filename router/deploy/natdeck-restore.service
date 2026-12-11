@@ -1,0 +1,15 @@
+[Unit]
+Description=Restore committed Natdeck router settings at boot
+Wants=network-online.target
+Requires=natdeck-guard.service
+After=natdeck-guard.service network-online.target frr.service
+Before=natdeck.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/natdeck -restore -state-dir /var/lib/natdeck
+RemainAfterExit=yes
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

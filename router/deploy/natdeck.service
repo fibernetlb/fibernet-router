@@ -1,0 +1,24 @@
+[Unit]
+Description=Natdeck router control dashboard
+Wants=network-online.target
+Requires=natdeck-restore.service
+After=network-online.target natdeck-restore.service frr.service
+
+[Service]
+Type=simple
+EnvironmentFile=/etc/natdeck/environment
+Environment=PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+ExecStart=/usr/local/sbin/natdeck -listen 127.0.0.1:9080 -state-dir /var/lib/natdeck
+Restart=on-failure
+RestartSec=3
+UMask=0077
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/natdeck /etc/frr
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK AF_PACKET
+TasksMax=64
+MemoryMax=256M
+
+[Install]
+WantedBy=multi-user.target

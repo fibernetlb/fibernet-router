@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';import React from 'react';import {renderToStaticMarkup} from 'react-dom/server';
+import {HistoryGraph,graphSegments} from '../web/historyGraph';import {navigationItems,navigationActive,readView,viewHash,readGraphInterface} from '../web/view';
+const points=[{at:0,value:0},{at:300,value:20},{at:600,value:undefined},{at:900,value:30},{at:1800,value:40},{at:2100,value:-1},{at:2400,value:NaN}];
+assert.deepEqual(graphSegments(points,300).map(s=>s.map(p=>p.at)),[[0,300],[900],[1800]]);
+const graph={key:'daily',label:'Daily',step:300,window:86400,coverage:900};const series=[{key:'cpu',label:'CPU',points,max:40,average:22,current:40,currentAt:1800,coverage:900}];
+const html=renderToStaticMarkup(<HistoryGraph title="Daily Graph" label="CPU history" graph={graph} now={3000} axis={{max:100,ticks:[{value:100,label:'100%'}]}} series={series} formatValue={v=>v+'%'} empty="Collecting…"/>);
+for(const text of ['history-plot-background','history-grid','history-in-area','history-stat-line','40%','22%','Time divisions: 1 hour','5 Minute Average'])assert.ok(html.includes(text),text);
+assert.equal((html.match(/class="history-in-area"/g)||[]).length,3);assert.ok(!html.includes('NaN'));assert.ok(!html.includes('Collecting…'));
+assert.deepEqual(navigationItems.filter(i=>/graphs/i.test(i.label)).map(i=>i.label),['Graphs']);assert.equal(readView('#resource-graphs').page,'Resource graphs');assert.ok(navigationActive(navigationItems.find(i=>i.key==='graphs')!,'Resource graphs',''));
+assert.equal(viewHash('Graphs','IP addresses',false,'lan0'),'#graphs/lan0');assert.equal(readGraphInterface('#graphs/lan0'),'lan0');assert.equal(readView('#graphs/lan0').page,'Graphs');assert.equal(viewHash('Resource graphs','IP addresses'),'#resource-graphs');
+console.log('PASS: one Graphs navigation entry, legacy links, shared graph axes/statistics, zero/missing values, gaps and single points');

@@ -1,0 +1,18 @@
+[Unit]
+Description=FIBER net lb local packet steering helper
+After=network.target
+ConditionPathExists=/etc/natdeck/environment
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 -B /usr/local/libexec/natdeck-tuning.py serve
+Restart=on-failure
+RestartSec=3
+RuntimeDirectory=natdeck-tuning
+RuntimeDirectoryMode=0700
+UMask=0077
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

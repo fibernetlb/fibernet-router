@@ -1,0 +1,33 @@
+import {GraphPreferencesContext}from'./graphPreferences';
+import {trafficScale} from './trafficScale';
+import {HistoryGraph,graphAverage,GraphSelector} from './historyGraph';
+import React,{useContext,useEffect,useState} from 'react';
+import {DataTable} from './dataTable';
+import {useInterfaceNames} from './interfaceNames';
+type NIC={name:string,rxMbps:number,txMbps:number,state:string};
+type Link={ifname:string,link_type?:string,linkinfo?:{info_kind?:string},operstate?:string,flags?:string[]};
+type VLAN={name:string,label?:string,disabled?:boolean};
+type Inventory={name:string,firstSeen:number,lastSeen:number,present:boolean};
+type Point={at:number,in:number,out:number,seconds:number};
+type Graph={key:string,label:string,step:number,window:number,points:Point[],maxIn:number,avgIn:number,currentIn:number,maxOut:number,avgOut:number,currentOut:number,coverage:number};
+type History={interface:string,firstSeen:number,now:number,interfaces:Inventory[],graphs:Graph[],storageError:string};
+export function trafficRate(value:number){if(!Number.isFinite(value)||value<0)return '\u2014';const units=['bps','Kbps','Mbps','Gbps','Tbps'];let index=0;while(value>=1000&&index<units.length-1){value/=1000;index++}return `${value.toFixed(index?2:0)} ${units[index]}`}
+function date(at:number){return new Date(at*1000).toLocaleString()}
+function GraphCard({graph:g,now}:{graph:Graph,now:number}){
+ const scale=trafficScale(Math.max(0,...g.points.flatMap(p=>[p.in,p.out])));
+ return <HistoryGraph title={g.label+' Graph'} label={`${g.label} inbound and outbound traffic, ${graphAverage(g.step).toLowerCase()} averages`} graph={g} now={now} axis={scale} formatValue={trafficRate} series={(['in','out'] as const).map((key,i)=>({key,label:i?'Out':'In',points:g.points.map(p=>({at:p.at,value:p[key]})),max:i?g.maxOut:g.maxIn,average:i?g.avgOut:g.avgIn,current:i?g.currentOut:g.currentIn,currentAt:g.points.at(-1)?.at,coverage:g.coverage}))} empty="Collecting traffic samples. History starts when this interface is detected."/>;
+}
+export function TrafficHistory({interfaces,links,vlans,selected,onSelect,live,onResources}:{interfaces:NIC[],links:Link[],vlans:VLAN[],selected:string,onSelect:(name:string)=>void,live:boolean,onResources?:()=>void}){
+ const [data,setData]=useState<History|null>(null),[error,setError]=useState(''),[refresh,setRefresh]=useState(0);const resolveName=useInterfaceNames(),graphPreferences=useContext(GraphPreferencesContext);
+ useEffect(()=>{const controller=new AbortController();let active=true,timer:ReturnType<typeof setTimeout>|undefined;setData(null);setError('');
+  async function load(){try{const response=await fetch('/api/traffic-history?interface='+encodeURIComponent(selected),{credentials:'same-origin',signal:controller.signal});const value=await response.json();if(!response.ok)throw new Error(value.error||'Traffic history unavailable');if(active){setData(value);setError('')}}catch(e){if(active&&!controller.signal.aborted)setError((e as Error).message)}finally{if(active&&live)timer=setTimeout(()=>void load(),60000)}}
+  void load();return()=>{active=false;controller.abort();clearTimeout(timer)}
+ },[selected,live,refresh]);
+ const inventory=new Map((data?.interfaces||[]).map(v=>[v.name,v]));const rates=new Map(interfaces.map(v=>[v.name,v]));const all=[...new Set([...links.map(v=>v.ifname),...vlans.map(v=>v.name),...interfaces.map(v=>v.name),...(data?.interfaces||[]).map(v=>v.name)])].filter(name=>!graphPreferences?.graphs.some(g=>g.kind==='interfaces'&&g.id===name&&g.removed)).sort((a,b)=>(resolveName(a)||a).localeCompare(resolveName(b)||b,undefined,{numeric:true,sensitivity:'base'})*(graphPreferences?.order==='desc'?-1:1));
+ return <div className="graphs-page"><section className="panel compact-panel"><header className="panel-heading"><div><h2>{selected?`${resolveName(selected)||selected} \u00b7 Traffic history`:'Interface traffic graphs'}</h2><p>Automatically collected for every detected interface and VLAN, including newly created VLANs and Ethernet ports.</p></div><div className="compact-row-actions"><GraphSelector label="Interface graph" scope={{kind:'interfaces'}} value={selected} options={[{value:'',label:'All interfaces'},...all.map(name=>({value:name,label:resolveName(name)?`${resolveName(name)} (${name})`:name}))]} onChange={onSelect}/>{onResources&&<button onClick={onResources}>Resource graphs</button>}{selected&&<button onClick={()=>onSelect('')}>Back to interfaces</button>}<button onClick={()=>setRefresh(v=>v+1)}>Refresh graphs</button></div></header>
+ {error&&<p role="alert" className="notice error">{error}</p>}{data?.storageError&&<p role="alert" className="notice error">{data.storageError}</p>}
+ {!selected?<DataTable key={graphPreferences?.order||'asc'} aria-label="Interface graphs" className="compact-grid"><thead><tr>{['Interface name','System interface','Type','State','Live In','Live Out','History started','Graphs'].map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{all.map(name=>{const link=links.find(l=>l.ifname===name),vlan=vlans.find(v=>v.name===name),inHistory=inventory.get(name),rate=rates.get(name);return <tr key={name} data-disabled={!!vlan?.disabled||!!link?.flags&&!link.flags.includes("UP")}><td><a className="graph-link" href={'#graphs/'+encodeURIComponent(name)}>{resolveName(name)||name}</a></td><td><code>{name}</code></td><td>{vlan?'VLAN':link?.linkinfo?.info_kind||link?.link_type||'Archived'}</td><td>{vlan?.disabled?'Disabled':rate?.state||link?.operstate||(inHistory?.present?'Present':'Archived')}</td><td>{rate?trafficRate(rate.rxMbps*1e6):'\u2014'}</td><td>{rate?trafficRate(rate.txMbps*1e6):'\u2014'}</td><td>{inHistory?date(inHistory.firstSeen):'Collecting\u2026'}</td><td><button onClick={()=>onSelect(name)}>Open graphs</button></td></tr>})}</tbody></DataTable>:<div className="history-interface-heading"><span><code>{selected}</code> &#183; {data?.firstSeen?`History since ${date(data.firstSeen)}`:'Collecting history'}</span></div>}
+ </section>{selected&&<div className="history-grid-cards">{data?.graphs?.length?data.graphs.map(g=><GraphCard key={g.key} graph={g} now={data.now}/>):<p className="notice info">Waiting for the first samples for this interface. The collector discovers interfaces automatically every 2 seconds.</p>}</div>}
+ <p className="history-footnote">In = RX received; Out = TX transmitted at the selected interface. History continues while the dashboard is closed and is saved locally. Daily: 24h / 5m; Weekly: 7d / 30m; Monthly: 31d / 2h; Yearly: 366d / 1d. Counters cover kernel-visible traffic; DPDK or hardware bypass traffic may not be visible.</p>
+ </div>
+}

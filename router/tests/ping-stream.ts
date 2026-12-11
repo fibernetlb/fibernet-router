@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';import{readPingStream,validPingInterval}from'../web/pingStream';
+for(const interval of[100,250,1000,60000])assert.equal(validPingInterval(interval),true);for(const interval of[0,99,100.5,60001,NaN,Infinity])assert.equal(validPingInterval(interval),false);
+const encode=new TextEncoder(),data=encode.encode('{"event":"start","resolvedTarget":"::1"}\n{"event":"line","output":"réply"}\n{"event":"end","success":true}\n'),events:any[]=[];
+const response=new Response(new ReadableStream({start(c){for(const byte of data)c.enqueue(Uint8Array.of(byte));c.close()}}));await readPingStream(response,e=>events.push(e),new AbortController().signal);assert.deepEqual(events.map(e=>e.event),['start','line','end']);assert.equal(events[1].output,'réply');
+await assert.rejects(readPingStream(new Response('{"event":"line","output":"reply"}\n'),()=>{},new AbortController().signal),/connection closed/);
+await assert.rejects(readPingStream(new Response(JSON.stringify({error:'another ping is running'}),{status:429}),()=>{},new AbortController().signal),/another ping/);
+await assert.rejects(readPingStream(new Response('{"event":"unexpected"}\n'),()=>{},new AbortController().signal),/Unexpected/);
+await assert.rejects(readPingStream(new Response('x'.repeat(65537)),()=>{},new AbortController().signal),/output limit/);
+const stop=new AbortController();stop.abort();await readPingStream(new Response(''),()=>{},stop.signal);
+console.log('PASS: ping interval limits, split JSON/UTF-8 stream decoding, ended stream, dropped connection, concurrency errors and cancellation');

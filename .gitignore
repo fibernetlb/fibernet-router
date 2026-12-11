@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+node_modules/
+dist/
+outputs/
+*.iso
+*.iso.part*
+*.deb
+*.fnbak
+*.qcow2
+private/
+*private*.pem
+release-signing-key.pem
+.env

@@ -1,0 +1,3 @@
+import React from 'react';
+import {HelpTip} from './helpTip';
+export function PopupStateControl({name='Item',disabled=false,onChange,locked=false,helpOnDemand=false}:{name?:string,disabled?:boolean,onChange:(disabled:boolean)=>void,locked?:boolean,helpOnDemand?:boolean}){return <div className="popup-state-control"><strong className={disabled?'state-disabled':'state-enabled'}>{name}: {disabled?'Disabled':'Enabled'}</strong><button type="button" className={disabled?'primary':'danger'} disabled={locked} onClick={()=>onChange(!disabled)}>{disabled?'Enable':'Disable'}</button>{helpOnDemand?<HelpTip label={name+' state'}>Save to keep this state.</HelpTip>:<small>Save to keep this state.</small>}</div>}

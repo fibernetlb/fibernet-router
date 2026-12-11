@@ -1,0 +1,20 @@
+{
+  "name": "natdeck-dashboard",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/dashboard-build.mjs && tsc --noEmit && esbuild web/app.tsx --bundle --minify --outfile=static/app.js",
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "react": "19.2.0",
+    "react-dom": "19.2.0"
+  },
+  "devDependencies": {
+    "@types/react": "19.2.2",
+    "@types/react-dom": "19.2.2",
+    "esbuild": "0.25.12",
+    "typescript": "5.9.3"
+  }
+}

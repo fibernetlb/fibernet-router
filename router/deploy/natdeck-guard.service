@@ -1,0 +1,16 @@
+[Unit]
+Description=Restore forwarding guards before router networking
+DefaultDependencies=no
+Wants=network-pre.target
+After=local-fs.target systemd-sysctl.service
+Before=network-pre.target systemd-networkd.service frr.service natdeck-restore.service
+RequiresMountsFor=/var/lib/natdeck /usr/local/sbin/natdeck /usr/sbin/nft
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/natdeck -restore-guards -state-dir /var/lib/natdeck
+RemainAfterExit=yes
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

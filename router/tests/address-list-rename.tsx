@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {withAddressLists} from '../web/addressListData';
+const fields=['sourceAddressLists','destinationAddressLists','sourceExcludedAddressLists','destinationExcludedAddressLists'] as const;
+const rule={name:'Rule',disabled:true,publicIP:'91.240.83.186',sourcePorts:'443',...Object.fromEntries(fields.map(field=>[field,['eBGP Allow','Other']]))};
+const original={addressLists:[{name:'eBGP Allow',subnets:['100.64.0.0/10'],comment:'Keep',disabled:true},{name:'Other',subnets:['192.0.2.0/24']}],sourceNATRules:[rule],policyRules:[{...rule,name:'Policy'}],bgp:{enabled:true}};
+const before=JSON.stringify(original),rows=original.addressLists.map(row=>({...row,name:row.name==='eBGP Allow'?'Client Allow':row.name}));
+const next=withAddressLists(original,rows,{from:'eBGP Allow',to:'Client Allow'});
+for(const kind of ['sourceNATRules','policyRules'] as const)for(const field of fields)assert.deepEqual((next[kind][0] as any)[field],['Client Allow','Other']);
+assert.equal(JSON.stringify(original),before);assert.deepEqual(next.bgp,original.bgp);assert.equal(next.sourceNATRules[0].publicIP,rule.publicIP);assert.equal(next.addressLists[0].disabled,true);assert.equal(next.addressLists[0].comment,'Keep');
+assert.throws(()=>withAddressLists(original,[...rows,rows[0]]),/already exists/);
+assert.throws(()=>withAddressLists(original,rows,{from:'Missing',to:'Client Allow'}),/changed/);
+assert.throws(()=>withAddressLists(original,rows,{from:'eBGP Allow',to:'Other'}),/changed/);
+assert.deepEqual(withAddressLists(original,original.addressLists).sourceNATRules,original.sourceNATRules);
+console.log('PASS: rename updates all four reference fields on NAT and policy rules, including disabled rules; preserves values and input; rejects duplicate names and stale renames');

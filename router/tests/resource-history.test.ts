@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {resourceAxis,resourceValue,savedResourceSegments,type SavedResourceGraph,type SavedResourceGroup} from '../web/resourceHistory';
+const graph:SavedResourceGraph={key:'daily',label:'Daily',step:300,window:86400,capacity:32*1024**3,coverage:1000,points:[{at:0,values:{cpu:20},seconds:100},{at:300,values:{cpu:30},seconds:300},{at:600,values:{},seconds:0},{at:900,values:{cpu:40},seconds:200},{at:1800,values:{cpu:50},seconds:200}],series:[{key:'cpu',label:'CPU',max:50,average:35,current:50,currentAt:1800,coverage:800}]};
+const group:SavedResourceGroup={key:'cpu',label:'CPU',unit:'percent',graphs:[graph]};
+assert.equal(resourceAxis(group,graph).max,100);assert.equal(resourceAxis(group,graph).ticks.at(-1)?.label,'100%');
+assert.equal(resourceAxis({...group,unit:'bytes'},graph).max,32);assert.equal(resourceAxis({...group,unit:'bytes'},graph).divisor,1024**3);
+assert.equal(resourceValue(1.5*1024**3,'bytes'),'1.50 GiB');assert.equal(resourceValue(20,'percent'),'20.00%');assert.equal(resourceValue(NaN,'load'),'—');assert.equal(resourceValue(-1,'load'),'—');
+assert.deepEqual(savedResourceSegments(graph,'cpu').map(s=>s.length),[2,1,1]);assert.equal(savedResourceSegments(graph,'missing').length,0);
+assert.equal(resourceAxis({...group,unit:'load'},{...graph,capacity:0,series:[]}).max,1);
+console.log('PASS: saved graph units, axes, missing fields and sampling gaps');

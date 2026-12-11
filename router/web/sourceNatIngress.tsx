@@ -1,0 +1,11 @@
+import React from 'react';
+import {HelpTip} from './helpTip';
+import {InterfaceSelection} from './interfaceSelection';
+import {interfaceVRF,type InterfaceContext} from './networkInterfaces';
+import type {SourceNATRule} from './sourceNatData';
+
+export function SourceNATIngress({draft,onChange,links,vrfs,vlans,ports}:{draft:SourceNATRule,onChange:(patch:Partial<SourceNATRule>)=>void,links:{ifname:string,ifalias?:string}[],vrfs:{name:string}[],vlans:InterfaceContext[],ports:InterfaceContext[]}){
+ const multi=draft.ingresses!==undefined;
+ const clientLinks=links.filter(l=>l.ifname!=='lo'&&!vrfs.some(v=>v.name===l.ifname)&&!interfaceVRF(l.ifname,vlans,ports)&&!draft.egress.includes(l.ifname));
+ return <><label className="field"><span>Client ingress interface</span><select aria-label="Source NAT client ingress" required value={multi?'__many__':draft.anyIngress?'__any__':draft.ingress} onChange={e=>{const value=e.target.value;onChange({anyIngress:value==='__any__'||undefined,ingress:value.startsWith('__')?'':value,ingresses:value==='__many__'?(draft.ingress?[draft.ingress]:[]):undefined,egress:draft.egress.filter(n=>n!==value)})}}><option value="">Select interface</option><option value="__many__">Multiple client interfaces · one rule</option><option value="__any__" disabled={!!(draft.routingVRF||draft.nextHop)}>Any ingress (forwarded traffic only)</option>{draft.ingress&&!links.some(l=>l.ifname===draft.ingress)&&<option>{draft.ingress}</option>}{links.filter(l=>l.ifname!=='lo').map(l=><option key={l.ifname} value={l.ifname}>{l.ifalias?`${l.ifalias} (${l.ifname})`:l.ifname}</option>)}</select></label>{multi&&<><InterfaceSelection label="Client interfaces" links={clientLinks} value={draft.ingresses||[]} onChange={ingresses=>onChange({ingresses,egress:draft.egress.filter(n=>!ingresses.includes(n))})}/><HelpTip label="One shared fallback">Select all client interfaces that should share this rule. One row supplies routing, Source NAT, counters and graphs for the whole selection. Place it below specific rules so only unmatched traffic uses it. With Any source, routing uses client networks covered by enabled Main-table return routes or connected addresses; required provider return routes are derived automatically. Disabled interfaces are omitted. Netwatch is unchanged.</HelpTip></>}</>;
+}
