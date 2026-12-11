@@ -1,0 +1,32 @@
+name: Assemble verified installation ISO
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Draft release containing signed ISO transport assets
+        required: true
+        default: v1.0.0
+permissions:
+  contents: write
+jobs:
+  assemble:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RELEASE_TAG: ${{ inputs.release_tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install runner-only image transport tool
+        run: sudo apt-get update && sudo apt-get install -y xdelta3
+      - name: Download signed transport files
+        shell: bash
+        run: |
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
+          mkdir transport
+          gh release download "$RELEASE_TAG" --dir transport --pattern 'iso-transport.json*' --pattern '*.iso.xdelta' --pattern '*.iso.parts.json*'
+      - name: Verify and reconstruct the exact tested ISO
+        run: python3 tools/assemble_iso.py transport
+      - name: Upload verified ISO parts to the draft
+        run: gh release upload "$RELEASE_TAG" transport/parts/*.iso.part?? --clobber
