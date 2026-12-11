@@ -38,6 +38,8 @@ def management_netplan(interface,content,backup,netplan_dir=pathlib.Path('/etc/n
 
 def start_router_services(run_command=run):
     errors=[]
+    try:run_command('systemctl','enable','frr','natdeck-guard','natdeck-restore','natdeck','natdeck-tuning',timeout=120)
+    except Exception as error:errors.append('enable startup services: '+str(error))
     for service in ['frr','natdeck-guard','natdeck-restore','natdeck-tuning']:
         try:run_command('systemctl','start',service,timeout=60)
         except Exception as error:errors.append(service+': '+str(error))
@@ -108,7 +110,6 @@ def setup():
         '-addext','subjectAltName=IP:127.0.0.1,IP:'+str(network.ip)+',DNS:localhost,DNS:'+host,timeout=60)
     (tls/'server.key').chmod(0o600);(tls/'server.crt').chmod(0o644)
     run('netplan','apply',timeout=60)
-    run('systemctl','enable','frr','natdeck-guard','natdeck-restore','natdeck','natdeck-tuning')
     service_errors=start_router_services()
     candidate.unlink(missing_ok=True)
     print('Dashboard: https://%s:9443'%network.ip)

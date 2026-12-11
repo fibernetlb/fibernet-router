@@ -11,9 +11,16 @@ class MaintenanceTests(unittest.TestCase):
         commands=[]
         def runner(*args,**kwargs):
             commands.append(args)
-            if args[-1]in ['natdeck-restore','natdeck-tuning']:raise RuntimeError('test service failure')
+            if args[:2]==('systemctl','start')and args[-1]in ['natdeck-restore','natdeck-tuning']:raise RuntimeError('test service failure')
         errors=setup.start_router_services(runner)
         self.assertEqual(len(errors),2)
+        self.assertEqual(commands[-1],('systemctl','start','natdeck'))
+        commands.clear()
+        def enable_timeout(*args,**kwargs):
+            commands.append(args)
+            if args[:2]==('systemctl','enable'):
+                self.assertEqual(kwargs['timeout'],120);raise RuntimeError('enable timeout')
+        self.assertEqual(len(setup.start_router_services(enable_timeout)),1)
         self.assertEqual(commands[-1],('systemctl','start','natdeck'))
 
     def test_management_netplan_replaces_old_nic_address_without_removing_other_cards(self):
